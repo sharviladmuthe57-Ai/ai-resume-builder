@@ -558,21 +558,19 @@ Interests: Artificial Intelligence, Generative AI, AI Research, Technical Writin
     setStatus('Reading your details...', 'active');
 
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 1000,
-          system: PROMPTS[currentTemplate],
-          messages: [{ role: 'user', content: input }]
+          userInput: input,
+          systemPrompt: PROMPTS[currentTemplate]
         })
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'API error');
+      if (!res.ok) throw new Error(data.error || 'API error');
 
-      generatedHTML = data.content?.[0]?.text || '';
+      generatedHTML = data.html || '';
       document.getElementById('preview').innerHTML = generatedHTML;
       setStatus('Done — looks great! Save as PDF to download.', 'active');
       showToast('Resume generated ✓');
