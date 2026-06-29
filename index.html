@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Builder</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f7f5;
+      --surface: #ffffff;
+      --border: #e2e2de;
+      --border-strong: #c8c8c2;
+      --text: #1a1a18;
+      --text-secondary: #5a5a56;
+      --text-muted: #9a9a94;
+      --accent: #1a1a18;
+      --accent-light: #f0f0ec;
+      --radius: 8px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(247,247,245,0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 52px;
+    }
+    .nav-brand {
+      font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .nav-brand span.dot {
+      width: 7px; height: 7px; background: var(--text); border-radius: 50%;
+      display: inline-block;
+    }
+    .nav-links { display: flex; gap: 1.5rem; }
+    .nav-links a {
+      font-size: 13px; color: var(--text-secondary); text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 5rem 2rem 3rem;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+      padding: 4px 12px; border-radius: 100px;
+      margin-bottom: 1.5rem;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+    .hero h1 em {
+      font-style: normal;
+      position: relative;
+      display: inline-block;
+    }
+    .hero h1 em::after {
+      content: '';
+      position: absolute;
+      bottom: 2px; left: 0; right: 0;
+      height: 3px;
+      background: var(--text);
+      border-radius: 2px;
+    }
+    .hero p {
+      font-size: 16px; color: var(--text-secondary);
+      max-width: 460px; margin: 0 auto 2rem;
+      line-height: 1.7;
+    }
+    .hero-steps {
+      display: flex; gap: 1rem; justify-content: center;
+      flex-wrap: wrap; margin-bottom: 2.5rem;
+    }
+    .step {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .step-num {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--text); color: white;
+      font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-arrow { color: var(--border-strong); }
+
+    /* MAIN BUILDER */
+    .builder-wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+    }
+
+    .builder-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      .builder-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 1rem 1.25rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-title {
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .card-body { padding: 1.25rem; }
+
+    /* TEMPLATE PILLS */
+    .template-row {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .tmpl {
+      font-size: 12px; padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: var(--font-sans);
+    }
+    .tmpl:hover { border-color: var(--border-strong); color: var(--text); }
+    .tmpl.active {
+      background: var(--text); color: white;
+      border-color: var(--text);
+    }
+
+    /* TEXTAREA */
+    .input-area {
+      width: 100%;
+      min-height: 300px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      font-size: 13.5px;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+      transition: border-color 0.15s;
+      margin-bottom: 10px;
+    }
+    .input-area:focus { outline: none; border-color: var(--border-strong); }
+    .input-area::placeholder { color: var(--text-muted); }
+
+    .helper-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .char-count { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+    .example-link {
+      font-size: 12px; color: var(--text-secondary);
+      background: none; border: none; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 2px;
+      font-family: var(--font-sans);
+    }
+    .example-link:hover { color: var(--text); }
+
+    /* GENERATE BTN */
+    .gen-btn {
+      width: 100%;
+      padding: 11px;
+      background: var(--text);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      letter-spacing: -0.01em;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .gen-btn:hover:not(:disabled) { opacity: 0.85; }
+    .gen-btn:active:not(:disabled) { transform: scale(0.99); }
+    .gen-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .status-line {
+      font-size: 12px; color: var(--text-muted);
+      margin-top: 8px; min-height: 16px;
+      font-family: var(--font-mono);
+    }
+    .status-line.active { color: #1a7a4a; }
+    .status-line.error { color: #c0392b; }
+
+    /* PREVIEW */
+    .preview-box {
+      min-height: 300px;
+      background: var(--bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 1.25rem;
+      overflow-y: auto;
+      max-height: 600px;
+    }
+    .preview-empty {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 280px; gap: 10px;
+      color: var(--text-muted);
+    }
+    .preview-empty svg { opacity: 0.3; }
+    .preview-empty p { font-size: 13px; }
+
+    .preview-actions {
+      display: flex; gap: 8px; margin-top: 10px;
+    }
+    .act-btn {
+      flex: 1; padding: 8px;
+      font-size: 12px; font-weight: 500;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .act-btn:hover { border-color: var(--border-strong); color: var(--text); }
+
+    /* RESUME STYLES */
+    .resume-output { font-family: 'Georgia', 'Times New Roman', serif; color: #111; }
+    .resume-output h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 2px; }
+    .resume-output .r-tagline { font-size: 13px; color: #444; margin-bottom: 6px; font-style: italic; }
+    .resume-output .r-contact {
+      font-size: 11.5px; color: #555;
+      border-bottom: 2px solid #111;
+      padding-bottom: 8px; margin-bottom: 4px;
+      font-family: 'Inter', sans-serif;
+      line-height: 1.8;
+    }
+    .resume-output .r-contact a { color: #555; text-decoration: none; }
+    .resume-output h2 {
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: #111;
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 3px;
+      margin: 14px 0 8px;
+      font-family: 'Inter', sans-serif;
+    }
+    .resume-output .r-entry { margin-bottom: 10px; }
+    .resume-output .r-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: 1px;
+    }
+    .resume-output .r-title { font-size: 13px; font-weight: 700; }
+    .resume-output .r-date { font-size: 11px; color: #666; font-family: 'Inter', sans-serif; }
+    .resume-output .r-sub { font-size: 12px; color: #555; font-style: italic; margin-bottom: 4px; }
+    .resume-output ul { padding-left: 16px; margin: 0; }
+    .resume-output li { font-size: 12px; color: #222; margin-bottom: 2px; line-height: 1.55; }
+    .resume-output .r-skills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .resume-output .r-skill {
+      font-size: 11px; background: #f0f0f0; color: #333;
+      padding: 2px 9px; border-radius: 3px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* HOW IT WORKS */
+    .how-section {
+      max-width: 700px; margin: 0 auto 4rem;
+      padding: 0 1.5rem;
+    }
+    .section-label {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 1.5rem; text-align: center;
+    }
+    .how-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;
+    }
+    @media (max-width: 540px) { .how-grid { grid-template-columns: 1fr; } }
+    .how-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .how-icon {
+      font-size: 20px; margin-bottom: 10px;
+    }
+    .how-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .how-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--text); color: white;
+      padding: 10px 20px; border-radius: 100px;
+      font-size: 13px; font-weight: 500;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 999; pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 480px) {
+      nav { padding: 0 1rem; }
+      .hero { padding: 3rem 1rem 2rem; }
+      .nav-links { display: none; }
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <span class="dot"></span>
+    ResumeAI
+  </div>
+  <div class="nav-links">
+    <a href="#builder">Builder</a>
+    <a href="#how">How it works</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">✦ Powered by Claude AI</div>
+  <h1>Your resume,<br><em>generated</em> in seconds</h1>
+  <p>Paste all your details in one prompt — experience, projects, skills, education — and get a clean, ATS-ready resume instantly.</p>
+  <div class="hero-steps">
+    <div class="step"><span class="step-num">1</span> Paste your details</div>
+    <div class="step-arrow">→</div>
+    <div class="step"><span class="step-num">2</span> Pick a style</div>
+    <div class="step-arrow">→</div>
+    <div class="step"><span class="step-num">3</span> Download PDF</div>
+  </div>
+</section>
+
+<div class="builder-wrap" id="builder">
+  <div class="builder-grid">
+
+    <!-- INPUT PANEL -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Your details</span>
+        <div class="template-row">
+          <button class="tmpl active" onclick="setTemplate('modern', this)">Modern</button>
+          <button class="tmpl" onclick="setTemplate('minimal', this)">Minimal</button>
+          <button class="tmpl" onclick="setTemplate('technical', this)">Technical</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <textarea
+          id="userInput"
+          class="input-area"
+          placeholder="Paste everything here — name, email, LinkedIn, phone, target role, summary, work experience, education, projects, skills, achievements...
+
+The more detail you add, the better your resume will be."
+          oninput="updateCount()"
+        ></textarea>
+        <div class="helper-row">
+          <span class="char-count" id="charCount">0 chars</span>
+          <button class="example-link" onclick="loadExample()">Load example →</button>
+        </div>
+        <button class="gen-btn" id="genBtn" onclick="generate()">
+          Generate resume
+        </button>
+        <div class="status-line" id="status"></div>
+      </div>
+    </div>
+
+    <!-- PREVIEW PANEL -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Preview</span>
+      </div>
+      <div class="card-body">
+        <div class="preview-box" id="preview">
+          <div class="preview-empty">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/>
+            </svg>
+            <p>Your resume will appear here</p>
+          </div>
+        </div>
+        <div class="preview-actions">
+          <button class="act-btn" onclick="copyText()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy text
+          </button>
+          <button class="act-btn" onclick="printResume()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Save as PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="section-label">How it works</div>
+  <div class="how-grid">
+    <div class="how-card">
+      <div class="how-icon">📝</div>
+      <div class="how-title">One big prompt</div>
+      <div class="how-desc">Dump everything — no forms, no fields. Just write or paste your info naturally.</div>
+    </div>
+    <div class="how-card">
+      <div class="how-icon">⚡</div>
+      <div class="how-title">AI formats it</div>
+      <div class="how-desc">Claude reads your details and structures them into a clean, ATS-optimized resume.</div>
+    </div>
+    <div class="how-card">
+      <div class="how-icon">📄</div>
+      <div class="how-title">Download PDF</div>
+      <div class="how-desc">Hit "Save as PDF" from the print dialog. One page, ready to send to recruiters.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Built with Claude AI · <a href="https://anthropic.com" style="color:inherit">Anthropic</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentTemplate = 'modern';
+  let generatedHTML = '';
+
+  const PROMPTS = {
+    modern: `You are a professional resume writer. Given raw user details, format them into a clean ATS-friendly resume using HTML with these exact CSS classes:
+
+Wrap everything in: <div class="resume-output">
+- Name: <h1>Full Name</h1>
+- Tagline/role: <p class="r-tagline">Target Role</p>
+- Contact: <p class="r-contact">email · phone · linkedin · location</p>
+- Sections: <h2>Section Title</h2>
+- Each entry: <div class="r-entry"><div class="r-row"><span class="r-title">Title</span><span class="r-date">Date</span></div><p class="r-sub">Org/Company</p><ul><li>bullet</li></ul></div>
+- Skills: <div class="r-skills"><span class="r-skill">Skill</span></div>
+
+Rules: Strong action verbs. Quantify achievements. Keep concise. Return ONLY the HTML, nothing else.`,
+
+    minimal: `You are a professional resume writer. Create a minimal one-page resume using these HTML classes:
+
+Wrap in: <div class="resume-output">
+Same structure as modern but: fewer bullets (max 2 per role), shorter descriptions, no skill tags — just comma-separated text in a paragraph under a Skills h2. Prioritize white space and clarity.
+
+Return ONLY the HTML, nothing else.`,
+
+    technical: `You are a professional resume writer specializing in technical and engineering roles. Create a resume optimized for AI/startup/engineering internships using these HTML classes:
+
+Wrap in: <div class="resume-output">
+Order: Summary → Technical Skills (lead with this) → Projects (detail tech stack) → Experience → Education → Achievements.
+Same HTML classes. Lead every bullet with a strong technical action verb. Include tech stack in project entries. ATS-optimized.
+
+Return ONLY the HTML, nothing else.`
+  };
+
+  function setTemplate(t, el) {
+    currentTemplate = t;
+    document.querySelectorAll('.tmpl').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function updateCount() {
+    const len = document.getElementById('userInput').value.length;
+    document.getElementById('charCount').textContent = len.toLocaleString() + ' chars';
+  }
+
+  function loadExample() {
+    document.getElementById('userInput').value = `Name: Sharvil Sudhir Admuthe
+Email: sharvil@example.com | Phone: +91-XXXXXXXXXX
+LinkedIn: linkedin.com/in/sharvil | GitHub: github.com/sharvil
+Location: Maharashtra, India
+
+Target Role: AI Research Intern / Technical AI Content Writer / Founder's Office Intern (early-stage & YC startups)
+
+Summary: First-year B.Tech ENTC student at Rajarambapu Institute of Technology (RIT), Islampur. Passionate about AI, Generative AI, LLMs, Embedded Systems, and Startup Technology. Actively experiment with ChatGPT and Claude, build AI-assisted projects, and enjoy technical research and documentation. Proven through Robocon competition, national hackathon, and patent co-invention.
+
+Education: B.Tech Electronics & Telecommunication Engineering, Rajarambapu Institute of Technology (RIT), Islampur — 2024–2028 (First Year)
+
+Skills: C, C++ (learning) | Arduino, ESP32, STM32, Sensors, Embedded Programming, Autonomous Robotics | ChatGPT, Claude, Prompt Engineering, AI-assisted Development | GitHub, Canva, Vercel (learning)
+
+Experience:
+- Team AMX (Automatrix), Embedded Systems & Robotics Member — Robocon 2026: Programmed autonomous/semi-autonomous robots in C, integrated sensors for navigation and obstacle detection, collaborated on hardware integration and debugging. Qualified Stage 2 of DD Robocon 2026, National Rating 9.5/10.
+
+Projects:
+1. AI Resume Builder: Built AI-powered resume builder using Claude that generates ATS-friendly resumes with structured formatting and customizable templates. Deployed on Vercel.
+2. Patent Filed (Co-Inventor): "A System and Method for Real-Time Detection of Fuel Quantity and Quality Fraud Using Multi-Sensor Data Analysis" — STM32-based multi-sensor embedded system for real-time fuel fraud detection.
+3. Websites via AI: Built and deployed multiple websites using AI-assisted development tools and Vercel, rapidly prototyping applications through AI prompting.
+
+Hackathon: RIT National Hackathon — 1st Runner-Up | Pothole Detection System using ESP32 + MPU6050 + GPS.
+
+Science Exhibition: RIT Science Exhibition — 2nd Place | Bio Battery: Sustainable energy prototype using biological materials.
+
+Interests: Artificial Intelligence, Generative AI, AI Research, Technical Writing, Robotics, Embedded Systems, Startup Technology`;
+    updateCount();
+    showToast('Example loaded');
+  }
+
+  async function generate() {
+    const input = document.getElementById('userInput').value.trim();
+    if (!input) { setStatus('Paste your details above first.', 'error'); return; }
+
+    const btn = document.getElementById('genBtn');
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+    setStatus('Reading your details...', 'active');
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          system: PROMPTS[currentTemplate],
+          messages: [{ role: 'user', content: input }]
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'API error');
+
+      generatedHTML = data.content?.[0]?.text || '';
+      document.getElementById('preview').innerHTML = generatedHTML;
+      setStatus('Done — looks great! Save as PDF to download.', 'active');
+      showToast('Resume generated ✓');
+    } catch (err) {
+      setStatus('Error: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate resume';
+    }
+  }
+
+  function setStatus(msg, type) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = 'status-line ' + (type || '');
+  }
+
+  function copyText() {
+    if (!generatedHTML) { showToast('Generate a resume first'); return; }
+    navigator.clipboard.writeText(document.getElementById('preview').innerText)
+      .then(() => showToast('Copied to clipboard'));
+  }
+
+  function printResume() {
+    if (!generatedHTML) { showToast('Generate a resume first'); return; }
+
+    const html = `<!DOCTYPE html><html><head><title>Resume</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; max-width: 720px; margin: 36px auto; padding: 0 24px; color: #111; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 2px; }
+  .r-tagline { font-size: 13px; color: #444; margin-bottom: 6px; font-style: italic; }
+  .r-contact { font-size: 11.5px; color: #555; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 4px; font-family: Arial, sans-serif; line-height: 1.8; }
+  .r-contact a { color: #555; text-decoration: none; }
+  h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #111; border-bottom: 1px solid #ccc; padding-bottom: 3px; margin: 14px 0 8px; font-family: Arial, sans-serif; }
+  .r-entry { margin-bottom: 10px; }
+  .r-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1px; }
+  .r-title { font-size: 13px; font-weight: 700; }
+  .r-date { font-size: 11px; color: #666; font-family: Arial, sans-serif; }
+  .r-sub { font-size: 12px; color: #555; font-style: italic; margin-bottom: 4px; }
+  ul { padding-left: 16px; }
+  li { font-size: 12px; color: #222; margin-bottom: 2px; line-height: 1.55; }
+  .r-skills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .r-skill { font-size: 11px; background: #f0f0f0; color: #333; padding: 2px 9px; border-radius: 3px; font-family: Arial, sans-serif; }
+  @media print { body { margin: 20px auto; } @page { margin: 1.5cm; } }
+</style>
+<script>window.onload = function() { window.print(); }<\/script>
+</head><body>${generatedHTML}</body></html>`;
+
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('Print dialog will open in the new tab');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+</body>
+</html>
